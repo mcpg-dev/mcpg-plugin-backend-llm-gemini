@@ -138,7 +138,7 @@ impl ChatProviderAdapter for GeminiAdapter {
 
         let status = resp.status();
         let bytes = resp.bytes().await.map_err(|e| ProviderError::Network {
-            message: format!("read response body: {e}"),
+            message: format!("read response body: {}", e.without_url()),
         })?;
 
         if !status.is_success() {
@@ -207,7 +207,7 @@ impl ChatProviderAdapter for GeminiAdapter {
                     Ok(c) => c,
                     Err(e) => {
                         stream_error = Some(ProviderError::Network {
-                            message: format!("read sse chunk: {e}"),
+                            message: format!("read sse chunk: {}", e.without_url()),
                         });
                         break 'outer;
                     }
@@ -734,6 +734,7 @@ fn map_status_error(status: reqwest::StatusCode, body: &[u8]) -> ProviderError {
 }
 
 fn map_reqwest_error(err: reqwest::Error) -> ProviderError {
+    let err = err.without_url();
     if err.is_timeout() {
         return ProviderError::Network {
             message: format!("timeout: {err}"),
